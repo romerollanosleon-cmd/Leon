@@ -281,3 +281,69 @@ pinta();
 </script>
 </body>
 </html>
+<style>nav button{font-size:12px}</style>
+<script>
+TABS.push('Gráficos');
+const G_CAT={Entreno:['train'],Carnet:['test'],'Formación':['midi','vst'],'Gestión':['demo','rev'],Compras:['ca','cb'],'Tareas propias':['propia']};
+function gDia(d){
+ const f=iso(d), x=S.d[f]||{}, r=[];
+ if(entreno(d))r.push(['train',!!x.train]);
+ tareas(d).filter(t=>t[0]!=='rec').forEach(t=>r.push([t[0],!!x[t[0]]]));
+ S.t.filter(t=>t.f===f).forEach(t=>r.push(['propia',!!t.x]));
+ return r;
+}
+function gInicio(){
+ let ini='2027-01-04';
+ Object.keys(S.d).forEach(f=>{if(f<ini&&Object.keys(S.d[f]).some(k=>k!=='o'&&S.d[f][k]))ini=f});
+ S.t.forEach(t=>{if(t.x&&t.f<ini)ini=t.f});
+ const p=ini.split('-').map(Number);
+ return new Date(p[0],p[1]-1,p[2]);
+}
+const gPct=(a,b)=>b?Math.round(a/b*100):0;
+const gTxt=(x,y,t,a)=>`<text x="${x}" y="${y}" text-anchor="${a||'middle'}" font-size="11" style="fill:var(--mut)">${t}</text>`;
+function gObjetivos(){
+ const hoy=iso(new Date()), sem={}, cat={}; let hechos=0, plan=0;
+ for(let d=gInicio();iso(d)<=hoy;d=mas(d,1)){
+  const s=iso(lunes(d)); sem[s]=sem[s]||[0,0];
+  gDia(d).forEach(([k,ok])=>{
+   const c=Object.keys(G_CAT).find(n=>G_CAT[n].includes(k));
+   cat[c]=cat[c]||[0,0];
+   plan++;sem[s][1]++;cat[c][1]++;
+   if(ok){hechos++;sem[s][0]++;cat[c][0]++}
+  });
+ }
+ if(!plan)return '<div class="card"><h2>Objetivos cumplidos</h2><p class="mut">El gráfico empieza el 4 de enero, o antes si marcas algún objetivo.</p></div>';
+ const ult=Object.keys(sem).sort().slice(-8);
+ const barras=ult.map((s,i)=>{
+  const p=gPct(sem[s][0],sem[s][1]), h=p*1.2, x=i*40+6, q=s.split('-');
+  return `<rect x="${x}" y="${140-h}" width="28" height="${h}" rx="4" style="fill:var(--ac)"/>${gTxt(x+14,134-h,p+'%')}${gTxt(x+14,157,Number(q[2])+'/'+Number(q[1]))}`;
+ }).join('');
+ return `<div class="card"><h2>Objetivos cumplidos</h2><div class="big">${gPct(hechos,plan)}%</div><div class="mut">${hechos} de ${plan} hasta hoy</div></div>
+ <div class="card"><h2>Por semana</h2><p class="mut">Últimas 8 semanas, por la fecha del lunes.</p><svg viewBox="0 0 320 165" width="100%" role="img" aria-label="Porcentaje de objetivos cumplidos por semana"><line x1="0" x2="320" y1="140" y2="140" style="stroke:var(--ln)"/>${barras}</svg></div>
+ <div class="card"><h2>Por área</h2>${Object.keys(G_CAT).filter(c=>cat[c]).map(c=>`<div class="top" style="margin-top:12px"><span>${c}</span><b>${cat[c][0]} / ${cat[c][1]}</b></div>${barra(gPct(cat[c][0],cat[c][1]))}`).join('')}</div>`;
+}
+function gAhorro(){
+ const h=new Date(), y=h.getFullYear(), mes=y<2027?0:y>2027?12:h.getMonth()+1, t=total();
+ const meta=m=>m<=3?m*1000:3000+(m-3)*7000/9;
+ const real=m=>S.m.filter(x=>x.f<=(m?'2027-'+String(m).padStart(2,'0')+'-31':'2026-12-31')).reduce((a,x)=>a+(Number(x.v)||0),0);
+ const max=Math.max(META,t), X=m=>34+m*23, Y=v=>150-v/max*130;
+ const linea=(n,f)=>Array.from({length:n+1},(_,m)=>X(m)+','+Y(f(m)).toFixed(1)).join(' ');
+ const ejes=[0,.5,1].map(q=>`<line x1="34" x2="312" y1="${Y(max*q)}" y2="${Y(max*q)}" style="stroke:var(--ln)"/>${gTxt(29,Y(max*q)+4,(max*q/1000).toLocaleString('es-ES',{maximumFractionDigits:1})+'k','end')}`).join('');
+ const dif=t-meta(Math.max(1,mes));
+ return `<div class="card"><h2>Nivel de ahorro</h2><div class="big">${gPct(t,META)}%</div><div class="mut">${eur(t)} de ${eur(META)}</div>${barra(t/META*100)}
+ <svg viewBox="0 0 320 175" width="100%" role="img" aria-label="Ahorro acumulado frente a la meta de cada mes">${ejes}
+ <polyline points="${linea(12,meta)}" fill="none" stroke-width="2" stroke-dasharray="5 4" style="stroke:var(--mut)"/>
+ <polyline points="${linea(mes,real)}" fill="none" stroke-width="3" stroke-linejoin="round" style="stroke:var(--ac)"/>
+ <circle cx="${X(mes)}" cy="${Y(real(mes))}" r="4" style="fill:var(--ac)"/>
+ ${'EFMAMJJASOND'.split('').map((l,i)=>gTxt(X(i+1),168,l)).join('')}</svg>
+ <p class="mut">Línea continua: tu ahorro. Discontinua: la meta.</p>
+ <p>${dif>=0?`Vas <b>${eur(Math.round(dif))}</b> por encima de la meta del mes.`:`Te faltan <b>${eur(Math.round(-dif))}</b> para la meta del mes.`}</p></div>`;
+}
+const pintaBase=pinta;
+pinta=function(){
+ if(tab!=='Gráficos')return pintaBase();
+ $('#app').innerHTML='<h1>Gráficos</h1>'+gObjetivos()+gAhorro();
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'sel':''}" data-a="tab" data-k="${t}">${t}</button>`).join('');
+};
+pinta();
+</script>
