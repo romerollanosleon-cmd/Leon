@@ -395,7 +395,15 @@ gMusica=function(){
  <p><b>Empezadas por mes</b></p><div style="--ac:#1d4ed8">${gBarras(gMeses(ar,'ini'),mm,1,'Colaboraciones empezadas por mes')}</div><p class="mut">Línea discontinua: meta de 1 al mes.</p>
  <p><b>Firmadas por mes</b></p><div style="--ac:#15803d">${gBarras(gMeses(ar,'fir'),mm,1,'Colaboraciones firmadas por mes')}</div><p class="mut">Línea discontinua: 1 firma, como referencia.</p>
  <p><b>En marcha por escalón</b></p>${gr.map(g=>gFila(g[0],num(g[1],enMarcha),g[1].length)).join('')}
- <p><b>En qué punto están</b></p>${gColores(ar,C_ART)}</div>`;
+ <p><b>En qué punto están</b></p>${gColores(ar,C_ART)}</div>`;<script>
+(function(){
+ let r='Gráficos base: '+(typeof gDia==='function'?'OK':'FALTA')
+  +'\nMúsica y entreno: '+(typeof gEntreno==='function'?'OK':'FALTA')
+  +'\nColores: '+(String(lista).includes('C_ART')?'OK':'FALTA');
+ try{gObjetivos();gAhorro();r+='\nDibujo: OK'}catch(e){r+='\nError: '+e.message}
+ alert(r);
+})();
+</script>
 };
 gSync();
 pinta();
