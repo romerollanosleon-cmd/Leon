@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="2027">
+<meta name="robots" content="noindex">
+<title>Objetivos 2027</title>
+<style>
+:root{--bg:#f4f4f1;--card:#fff;--tx:#191919;--mut:#6b6b68;--ln:#dededa;--ac:#1c6b4a;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#121312;--card:#1d1f1d;--tx:#f1f1ee;--mut:#a0a39e;--ln:#343733;--ac:#63c79a;--on:#10201a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:28px;margin:4px 0 16px}
+h2{font-size:18px;margin:0 0 8px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--ln)}
+.row:first-of-type{border-top:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+.chk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-top:1px solid var(--ln);padding:10px 0}
+.box{flex:none;width:26px;height:26px;border:2px solid var(--mut);border-radius:8px;text-align:center;line-height:22px;color:var(--on)}
+.on .box{background:var(--ac);border-color:var(--ac)}
+.btn{background:var(--ac);color:var(--on);border-radius:10px;padding:0 16px;font-weight:600}
+.alt{border:1px solid var(--ln);border-radius:10px;padding:0 14px}
+.bar{height:10px;background:var(--ln);border-radius:9px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--ac)}
+.big{font-size:32px;font-weight:700}
+input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;min-width:0}
+input,textarea{width:100%}
+select{max-width:145px}
+.line{display:flex;gap:8px;margin-top:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:56px;font-size:14px;color:var(--mut)}
+nav .sel{color:var(--ac);font-weight:700}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const KEY='objetivos2027', META=10000;
+const SELLOS='Organic Pieces|Bussy|Diggin|Ibz Talents|Fade Music|For Everyday|Bloom|Get Busy|DPE|Mood Child|Bandidos Music|Wild Tunz|303LVRS|Slow Cooked|And Dance|Nature|Tamanjo|Funky Man|Hellbent|Sound of Elite|Binary|Gritty|Nusonido|Selekta|Nervous Records|Classy|Ritmo Record|Coppados|Lapsus Music|Proudly People|Botanic|Naima|Defected|Mindshake|Danser|Boat Club Records'.split('|');
+const ART={
+ 'Escalón 1':'Yannik|Anmu|Tiago|Kily Ruiz|Keanu|Mendoza|Monoblack|Cardenas|Steev|Marc Terol'.split('|'),
+ 'Escalón 2':'Dlou|Boyz|Jose Fajardo|ACA|Omar Svenson|Dimeo|Bataglia|Julian Collazos|Nic Vesperi|Alex Steve|Canarios|Flowfat'.split('|'),
+ 'Escalón 3':'Nacho Scoppa|Jay de Lys|Sera de Vilalta|Moreno Prieto'.split('|')
+};
+const EST=['Sin empezar','Borrador','-6 dB','Enviado','Seguimiento','Firmado','Descartado'];
+const HITOS=['Fecha de examen pedida (antes del 8 ene)','Temario completo (31 ene)','10 simulacros seguidos con 3 fallos o menos (14 feb)','Teórico aprobado (15-28 feb)','Práctico aprobado (abril-junio)'];
+const COMIDAS=[[460,30,60,11],[1000,60,125,29],[520,35,62,15],[890,56,108,26],[220,20,25,4]];
+const TABS=['Hoy','Semana','Ahorro','Música','Plan'];
+const nuevo=()=>({d:{},w:{},m:[],e:{},h:{}});
+let S=nuevo(), tab='Hoy', dia=new Date();
+try{S=Object.assign(nuevo(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+
+const $=q=>document.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mas=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const lunes=d=>mas(d,-((d.getDay()+6)%7));
+const eur=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2})+' €';
+const fecha=d=>d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const total=()=>S.m.reduce((a,x)=>a+(Number(x.v)||0),0);
+const barra=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`;
+const check=(tipo,k,txt,on)=>`<button class="chk ${on?'on':''}" aria-pressed="${!!on}" data-a="${tipo}" data-k="${k}"><span class="box">${on?'✓':''}</span><span>${txt}</span></button>`;
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('No se ha podido guardar en este navegador.')}}
+
+function entreno(d){
+ const abril=d>=new Date(2027,3,1);
+ return ['Libre / bolos','Empuje + 20 min Zona 2',abril?'Escalada + postura':'Postura y agarre en casa','Tirón y espalda + 20 min Zona 2','Piernas + core',abril?'Escalada o baloncesto':'Sesión suave o baloncesto','Libre / bolos'][d.getDay()];
+}
+function esDeload(d){
+ const n=Math.round((lunes(d)-new Date(2027,0,4))/6048e5);
+ return n>=0&&n%5===4;
+}
+function cuenta(k){let n=0,l=lunes(dia);for(let i=0;i<7;i++)if((S.d[iso(mas(l,i))]||{})[k])n++;return n}
+function metaMes(){
+ const h=new Date(), m=h.getFullYear()<2027?1:h.getFullYear()>2027?12:h.getMonth()+1;
+ return Math.round(m<=3?m*1000:3000+(m-3)*7000/9);
+}
+const fechas=(paso,txt)=>`<div class="line" style="margin:0 0 12px"><button class="alt" data-a="mover" data-k="${-paso}" aria-label="Anterior">‹</button><button class="alt" style="flex:1" data-a="hoy">${txt}</button><button class="alt" data-a="mover" data-k="${paso}" aria-label="Siguiente">›</button></div>`;
+
+function vHoy(){
+ const x=S.d[iso(dia)]||{};
+ return `<h1>Hoy</h1>${fechas(1,fecha(dia))}
+ <div class="card"><h2>${entreno(dia)}</h2><div class="mut">${esDeload(dia)?'Semana de deload: 30% menos de volumen.':'Día de bolo o IFEMA: solo fuerza, sin Zona 2.'}</div>
+ ${check('d','train','Entreno hecho',x.train)}${check('d','prot','201 g de proteína',x.prot)}${S.h[3]?'':check('d','test','Test del carnet',x.test)}</div>
+ <div class="card"><h2>Comidas: 3.090 kcal</h2>${COMIDAS.map((c,i)=>`<div class="row"><span>Comida ${i+1}<br><span class="mut">${c[1]} P · ${c[2]} C · ${c[3]} G</span></span><b>${c[0]}</b></div>`).join('')}</div>`;
+}
+function vSemana(){
+ const l=lunes(dia),x=S.w[iso(l)]||{},sim=iso(l)==='2027-02-01'||iso(l)==='2027-02-08';
+ const lin=(t,n,m)=>`<div class="row"><span>${t}</span><b>${n} / ${m}</b></div>`;
+ return `<h1>Semana</h1>${fechas(7,'Semana del '+l.toLocaleDateString('es-ES',{day:'numeric',month:'long'}))}
+ <div class="card"><h2>Recuento</h2>${lin('Entrenos',cuenta('train'),5)}${lin('Días con proteína',cuenta('prot'),6)}${S.h[3]?'':lin('Test del carnet',cuenta('test'),sim?7:5)}</div>
+ <div class="card"><h2>Por hacer</h2>${check('w','res','30-35% de cada cobro apartado',x.res)}${check('w','midi','MIDI y teoría: 30 min',x.midi)}${check('w','vst','VST: 45 min, 1 herramienta',x.vst)}${check('w','demo','Demo enviada o seguimiento hecho',x.demo)}${check('w','ca','Compra A',x.ca)}${check('w','cb','Compra B',x.cb)}</div>
+ <p class="mut">Semana caótica: solo caja, carnet y cuerpo.</p>`;
+}
+function vAhorro(){
+ const t=total(),m=metaMes(),f=m-t;
+ return `<h1>Ahorro</h1><div class="card"><div class="big">${eur(t)}</div><div class="mut">de ${eur(META)} en efectivo</div>${barra(t/META*100)}
+ <div>${f>0?`Te faltan <b>${eur(f)}</b> para los ${eur(m)} de este mes.`:'Vas al día con la meta de este mes.'}</div></div>
+ <div class="card"><h2>Añadir efectivo</h2><div class="line"><input id="imp" inputmode="decimal" placeholder="Importe en €" aria-label="Importe en euros"><button class="btn" data-a="add">Añadir</button></div></div>
+ <div class="card"><h2>Movimientos</h2>${S.m.length?S.m.map((x,i)=>`<div class="row"><span>${eur(Number(x.v)||0)}<br><span class="mut">${esc(x.f)}</span></span><button class="alt" data-a="del" data-k="${i}">Borrar</button></div>`).reverse().join(''):'<p class="mut">Aún no hay movimientos. Añade el primero cuando cobres.</p>'}</div>`;
+}
+function lista(t,p,a){
+ return `<div class="card"><h2>${t}</h2>${a.map(n=>{const k=p+n,v=S.e[k]||0;return `<div class="row"><span>${esc(n)}</span><select data-k="${esc(k)}" aria-label="Estado de ${esc(n)}">${EST.map((e,i)=>`<option value="${i}" ${i==v?'selected':''}>${e}</option>`).join('')}</select></div>`}).join('')}</div>`;
+}
+function vMusica(){
+ const env=SELLOS.filter(n=>(S.e['s:'+n]||0)>=3).length, fir=SELLOS.filter(n=>S.e['s:'+n]==5).length;
+ return `<h1>Música</h1><div class="card"><div class="big">${env} / 36</div><div class="mut">sellos contactados · ${fir} firmados · ritmo: 3 al mes</div>${barra(env/36*100)}</div>${lista('Sellos','s:',SELLOS)}${Object.keys(ART).map(t=>lista('Artistas: '+t.toLowerCase(),'a:',ART[t])).join('')}`;
+}
+function vPlan(){
+ return `<h1>Plan</h1><div class="card"><h2>Carnet</h2>${HITOS.map((t,i)=>check('h',i,t,S.h[i])).join('')}</div>
+ <div class="card"><h2>Reglas</h2><p>Ejecución continua hasta el 15 de diciembre. Única revisión: del 16 al 31.</p><p>Orden: caja y carnet, cuerpo, música, extras.</p></div>
+ <div class="card"><h2>Copia de seguridad</h2><p class="mut">Copia el texto y guárdalo en Notas. Para recuperar los datos, pégalo aquí y pulsa Restaurar.</p><textarea id="bk" rows="4" aria-label="Copia de seguridad"></textarea><div class="line"><button class="btn" data-a="exp">Crear copia</button><button class="alt" data-a="imp">Restaurar</button></div></div>`;
+}
+function pinta(){
+ $('#app').innerHTML={Hoy:vHoy,Semana:vSemana,Ahorro:vAhorro,'Música':vMusica,Plan:vPlan}[tab]();
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'sel':''}" data-a="tab" data-k="${t}">${t}</button>`).join('');
+}
+function alterna(o,f,k){o[f]=o[f]||{};o[f][k]=!o[f][k]}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-a]'); if(!b)return;
+ const a=b.dataset.a,k=b.dataset.k;
+ if(a==='tab'){tab=k;pinta();scrollTo(0,0);return}
+ if(a==='mover')dia=mas(dia,Number(k));
+ if(a==='hoy')dia=new Date();
+ if(a==='d')alterna(S.d,iso(dia),k);
+ if(a==='w')alterna(S.w,iso(lunes(dia)),k);
+ if(a==='h')S.h[k]=!S.h[k];
+ if(a==='add'){
+  const v=Number($('#imp').value.trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+  if(!(v>0)){alert('Escribe un importe mayor que 0.');return}
+  S.m.push({v,f:iso(new Date())});
+ }
+ if(a==='del'){if(!confirm('¿Borrar este movimiento?'))return;S.m.splice(Number(k),1)}
+ if(a==='exp'){
+  const t=$('#bk');t.value=JSON.stringify(S);t.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>alert('Copia lista. Pégala en Notas.')).catch(()=>{});
+  return;
+ }
+ if(a==='imp'){
+  try{
+   const n=JSON.parse($('#bk').value);
+   if(!n||!Array.isArray(n.m)||!n.d||!n.w||!n.e||!n.h)throw 0;
+   if(!confirm('Esto sustituye los datos actuales. ¿Seguir?'))return;
+   S=n;
+  }catch(e){alert('Ese texto no es una copia válida.');return}
+ }
+ guardar();pinta();
+});
+document.addEventListener('change',ev=>{
+ if(ev.target.tagName==='SELECT'){S.e[ev.target.dataset.k]=Number(ev.target.value);guardar();const y=scrollY;pinta();scrollTo(0,y)}
+});
+pinta();
+</script>
+</body>
+</html>
