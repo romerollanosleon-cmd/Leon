@@ -347,3 +347,56 @@ pinta=function(){
 };
 pinta();
 </script>
+<script>
+/* Estado: [valor, nombre, fondo, texto] */
+const C_SELLO=[[0,'Sin empezar','#5b626e','#fff'],[1,'Borrador','#7c3aed','#fff'],[2,'-6 dB','#1d4ed8','#fff'],[3,'Enviado','#0e7490','#fff'],[4,'Seguimiento','#b45309','#fff'],[5,'Firmado','#15803d','#fff'],[6,'Descartado','#b91c1c','#fff']];
+const C_ART=[[0,'Elegir estado','#5b626e','#fff'],[11,'Idea','#7c3aed','#fff'],[12,'Trabajando','#1d4ed8','#fff'],[13,'Abandonado','#b91c1c','#fff'],[14,'Terminado','#0e7490','#fff'],[15,'Masterizado','#be185d','#fff'],[16,'Enviándose','#b45309','#fff'],[17,'Firmado','#15803d','#fff'],[18,'Released','#f2c230','#191919']];
+const A_VIEJO=[0,12,14,16,16,17,13];
+const estado=k=>{const v=S.e[k]||0;return k.startsWith('a:')&&v<10?(A_VIEJO[v]||0):v};
+const enMarcha=k=>{const v=estado(k);return v>=12&&v!==13};
+const firmada=k=>estado(k)>=17;
+
+lista=function(t,g,p,a){
+ const ops=p==='a:'?C_ART:C_SELLO;
+ return `<div class="card"><h2>${t}</h2>${a.concat(extra(g)).map((n,i)=>{
+  const k=esc(p+n), v=estado(p+n), c=ops.find(o=>o[0]===v)||ops[0];
+  return `<div class="item"><div class="top"><b>${esc(n)}</b>${i>=a.length?`<button class="alt" data-a="delx" data-k="${k}">Borrar</button>`:''}</div><div class="line"><select data-k="${k}" aria-label="Estado de ${esc(n)}" style="background:${c[2]};color:${c[3]};border-color:${c[2]};font-weight:600">${ops.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${o[1]}</option>`).join('')}</select><input data-n="${k}" value="${esc(S.n[p+n]||'')}" placeholder="${p==='a:'?'Temas':'Temas enviados'}" aria-label="Temas con ${esc(n)}"></div></div>`;
+ }).join('')}</div>`;
+};
+gSync=function(){
+ S.g=S.g||{};
+ const hoy=iso(new Date());
+ Object.keys(S.e).forEach(k=>{
+  const v=S.e[k]=estado(k), g=S.g[k]=S.g[k]||{};
+  if(k.startsWith('a:')){
+   if(enMarcha(k))g.ini=g.ini||g.c||hoy;else if(v<12)delete g.ini;
+   if(v>=17)g.fir=g.fir||hoy;else delete g.fir;
+   if(v===18)g.rel=g.rel||hoy;else delete g.rel;
+  }else{
+   if(v>=3&&v<=5)g.c=g.c||hoy;else if(v<3)delete g.c;
+   if(v===5)g.f=g.f||hoy;else delete g.f;
+  }
+ });
+ Object.keys(S.g).forEach(k=>{if(!(k in S.e))delete S.g[k]});
+ guardar();
+};
+const gColores=(claves,ops)=>ops.map(o=>`<div style="--ac:${o[2]}">${gFila(o[1]==='Elegir estado'?'Sin estado':o[1],claves.filter(k=>estado(k)===o[0]).length,claves.length)}</div>`).join('');
+gMusica=function(){
+ gSync();
+ const mm='EFMAMJJASOND'.split(''), num=(l,f)=>l.filter(f).length;
+ const s=SELLOS.concat(extra('Sello')).map(n=>'s:'+n);
+ const gr=Object.keys(ART).map(g=>[g,ART[g].concat(extra(g)).map(n=>'a:'+n)]);
+ const ar=gr.flatMap(g=>g[1]);
+ return `<div class="card"><h2>Firmas con sellos</h2><div class="big">${num(s,k=>estado(k)===5)}</div><div class="mut">firmados · ${num(s,gContactado)} de ${s.length} contactados</div>
+ <p><b>Contactados por mes</b></p><div style="--ac:#0e7490">${gBarras(gMeses(s,'c'),mm,3,'Sellos contactados por mes')}</div><p class="mut">Línea discontinua: meta de 3 al mes.</p>
+ <p><b>Firmados por mes</b></p><div style="--ac:#15803d">${gBarras(gMeses(s,'f'),mm,1,'Sellos firmados por mes')}</div><p class="mut">Línea discontinua: 1 firma, como referencia.</p>
+ <p><b>En qué punto están</b></p>${gColores(s,C_SELLO)}</div>
+ <div class="card"><h2>Colaboraciones con artistas</h2><div class="big">${num(ar,enMarcha)}</div><div class="mut">en marcha o terminadas · ${num(ar,firmada)} firmadas · ${num(ar,k=>estado(k)===18)} publicadas</div>
+ <p><b>Empezadas por mes</b></p><div style="--ac:#1d4ed8">${gBarras(gMeses(ar,'ini'),mm,1,'Colaboraciones empezadas por mes')}</div><p class="mut">Línea discontinua: meta de 1 al mes.</p>
+ <p><b>Firmadas por mes</b></p><div style="--ac:#15803d">${gBarras(gMeses(ar,'fir'),mm,1,'Colaboraciones firmadas por mes')}</div><p class="mut">Línea discontinua: 1 firma, como referencia.</p>
+ <p><b>En marcha por escalón</b></p>${gr.map(g=>gFila(g[0],num(g[1],enMarcha),g[1].length)).join('')}
+ <p><b>En qué punto están</b></p>${gColores(ar,C_ART)}</div>`;
+};
+gSync();
+pinta();
+</script>
